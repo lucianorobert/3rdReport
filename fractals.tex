@@ -1,0 +1,98 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{geometry}
+\usepackage{parskip}
+
+% Configuración de márgenes
+\geometry{left=2.5cm, right=2.5cm, top=2.5cm, bottom=2.5cm}
+
+\title{\textbf{Metodología de Generación en FractalDB}}
+\author{Resumen Técnico basado en Kataoka et al. (2022)}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section{Introducción}
+Basado en el artículo de \textit{FractalDB}, la generación de imágenes no depende de intervención humana ni de datos preexistentes. Los autores utilizan un método matemático algorítmico específico conocido como \textbf{Sistema de Funciones Iteradas} (IFS, por sus siglas en inglés). A continuación, se detalla el proceso paso a paso.
+
+\section{El Motor Matemático: IFS}
+El núcleo de la generación se basa en sistemas de ecuaciones conocidos como \textbf{transformaciones afines}. Una transformación afín toma un punto en el espacio $(x, y)$ y lo desplaza, rota o escala para obtener un nuevo punto $(x', y')$.
+
+La fórmula general utilizada para una transformación $w$ es:
+
+\begin{equation}
+    w(x, y) = 
+    \begin{pmatrix} 
+    x' \\ y' 
+    \end{pmatrix} 
+    = 
+    \begin{pmatrix} 
+    a & b \\ 
+    c & d 
+    \end{pmatrix} 
+    \begin{pmatrix} 
+    x \\ y 
+    \end{pmatrix} 
+    + 
+    \begin{pmatrix} 
+    e \\ f 
+    \end{pmatrix}
+\end{equation}
+
+Desglosado en ecuaciones lineales:
+\begin{align*}
+    x' &= a \cdot x + b \cdot y + e \\
+    y' &= c \cdot x + d \cdot y + f
+\end{align*}
+
+Donde:
+\begin{itemize}
+    \item $a, b, c, d$: Controlan la rotación y el escalado.
+    \item $e, f$: Controlan la traslación lineal.
+\end{itemize}
+
+\section{Generación de Categorías (Clases)}
+En \textit{FractalDB}, una ``clase'' no es un objeto semántico (como un ``gato''), sino un conjunto específico de parámetros matemáticos.
+
+\begin{enumerate}
+    \item \textbf{Selección de Parámetros:} El algoritmo selecciona aleatoriamente los valores para los coeficientes ($a, b, c, d, e, f$).
+    \item \textbf{Probabilidad ($p_i$):} Un sistema IFS suele componerse de múltiples funciones $w_1, w_2, \dots, w_N$, donde cada función tiene una probabilidad de ser elegida en cada iteración.
+    \item \textbf{Definición de Clase:} El conjunto único de estos parámetros define la \textbf{Categoría \#ID}. Si los números cambian, se crea una nueva categoría. Esto permite una escalabilidad infinita de clases.
+\end{enumerate}
+
+\section{Proceso de Iteración (Renderizado)}
+Una vez definidos los parámetros, el algoritmo procede a ``dibujar'' el fractal:
+
+\begin{enumerate}
+    \item \textbf{Inicialización:} Se elige un punto inicial $z_0 = (0,0)$ en el plano.
+    \item \textbf{Iteración:} Se aplican las ecuaciones transformadoras de forma recursiva miles de veces:
+    $$ z_{t+1} = w_i(z_t) $$
+    El punto salta de una coordenada a otra siguiendo las reglas deterministas del sistema.
+    \item \textbf{Convergencia:} Aunque el movimiento inicial parece caótico, los puntos comienzan a acumularse formando patrones geométricos definidos (el \textit{atractor} del sistema).
+    \item \textbf{Graficado:} Cada coordenada visitada se marca como un píxel activo sobre un fondo negro.
+\end{enumerate}
+
+\section{Filtrado Automático y Aumento de Datos}
+Dado que los parámetros se generan aleatoriamente, es necesario un control de calidad para asegurar que las imágenes sean útiles para el entrenamiento de una Red Neuronal Convolucional (CNN).
+
+\subsection{Filtrado (Filling Rate)}
+Se calcula la tasa de ocupación de píxeles en la imagen generada.
+\begin{itemize}
+    \item Si el fractal es demasiado disperso (ruido) o converge en un solo punto, se descarta.
+    \item Solo se guardan los fractales que superan un umbral de complejidad estructural.
+\end{itemize}
+
+\subsection{Variación de Instancias}
+Para evitar el sobreajuste (\textit{overfitting}), se generan múltiples instancias de la misma categoría. Se mantienen los parámetros del IFS (la forma base) pero se aplican transformaciones de imagen estándar:
+\begin{itemize}
+    \item Rotación de la imagen final.
+    \item \textit{Cropping} (recorte) aleatorio.
+    \item Escalamiento (\textit{Zoom}).
+\end{itemize}
+
+\end{document}
